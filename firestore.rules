@@ -1,0 +1,188 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidParentAccount(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.parentName is string && data.parentName.size() >= 1 && data.parentName.size() <= 80 &&
+        data.parentEmail is string && data.parentEmail.size() <= 120 &&
+        data.consentGranted is bool &&
+        data.consentMethod in ['GOOGLE_ACCOUNT_VERIFICATION', 'PARENT_PIN_VERIFICATION', 'PENDING'] &&
+        data.consentTimestampMillis is int && data.consentTimestampMillis >= 0 &&
+        data.dailyLearningLimitMinutes is int && data.dailyLearningLimitMinutes >= 15 && data.dailyLearningLimitMinutes <= 240 &&
+        data.micEnabled is bool &&
+        data.cameraEnabled is bool &&
+        data.voicePlaybackEnabled is bool &&
+        data.floatingAssistantEnabled is bool &&
+        data.demoModeAcknowledged is bool &&
+        data.parentPinHash is string && data.parentPinHash.size() <= 128 &&
+        data.activeStudentId is string && data.activeStudentId.size() <= 128 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStudentProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 60 &&
+        data.gradeBand in ['LKG_UKG', 'GRADE_1_2', 'GRADE_3_5', 'GRADE_6_8', 'GRADE_9_10', 'GRADE_11_12'] &&
+        data.gradeLabel is string && data.gradeLabel.size() >= 1 && data.gradeLabel.size() <= 30 &&
+        data.board in ['TN_STATE_BOARD', 'CBSE', 'ICSE', 'OTHER'] &&
+        data.preferredLanguage in ['TAMIL', 'ENGLISH', 'HINDI', 'TELUGU', 'MALAYALAM', 'KANNADA'] &&
+        data.learningLevel in ['FOUNDATIONAL', 'INTERMEDIATE', 'ADVANCED'] &&
+        data.subjectsOfInterest is list && data.subjectsOfInterest.size() <= 10 &&
+        (data.subjectsOfInterest.size() == 0 || data.subjectsOfInterest[0] is string) &&
+        data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 1000000 &&
+        data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 3650 &&
+        data.lessonsCompleted is int && data.lessonsCompleted >= 0 && data.lessonsCompleted <= 10000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLearningRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 128 &&
+        data.recordType in ['QUIZ', 'PHONICS', 'SUBJECT_LESSON', 'HOMEWORK', 'VOICE_SESSION'] &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 60 &&
+        data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 120 &&
+        data.score is int && data.score >= 0 && data.score <= 100 &&
+        data.maxScore is int && data.maxScore >= 1 && data.maxScore <= 100 &&
+        data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400 &&
+        data.masteryLevel in ['EXPLORING', 'PRACTICING', 'MASTERED'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTutorMessage(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 128 &&
+        data.sessionMode in ['VOICE', 'TEXT', 'HOMEWORK'] &&
+        data.role in ['STUDENT', 'TEACHER'] &&
+        data.languageCode is string && data.languageCode.size() >= 1 && data.languageCode.size() <= 20 &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 4000 &&
+        data.providerLabel is string && data.providerLabel.size() >= 1 && data.providerLabel.size() <= 80 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/private/{docId} {
+      allow get: if isOwner(userId) && isValidId(docId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && docId == 'account' &&
+        incoming().keys().hasAll([
+          'userId', 'parentName', 'parentEmail', 'consentGranted', 'consentMethod',
+          'consentTimestampMillis', 'dailyLearningLimitMinutes', 'micEnabled',
+          'cameraEnabled', 'voicePlaybackEnabled', 'floatingAssistantEnabled',
+          'demoModeAcknowledged', 'parentPinHash', 'activeStudentId', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'parentName', 'parentEmail', 'consentGranted', 'consentMethod',
+          'consentTimestampMillis', 'dailyLearningLimitMinutes', 'micEnabled',
+          'cameraEnabled', 'voicePlaybackEnabled', 'floatingAssistantEnabled',
+          'demoModeAcknowledged', 'parentPinHash', 'activeStudentId', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidParentAccount(incoming(), userId);
+      allow update: if isOwner(userId) && docId == 'account' &&
+        isValidParentAccount(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'parentName', 'consentGranted', 'consentMethod', 'consentTimestampMillis',
+          'dailyLearningLimitMinutes', 'micEnabled', 'cameraEnabled', 'voicePlaybackEnabled',
+          'floatingAssistantEnabled', 'demoModeAcknowledged', 'parentPinHash',
+          'activeStudentId', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(docId);
+    }
+
+    match /users/{userId}/students/{studentId} {
+      allow get: if isOwner(userId) && isValidId(studentId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(studentId) &&
+        incoming().keys().hasAll([
+          'userId', 'studentName', 'gradeBand', 'gradeLabel', 'board',
+          'preferredLanguage', 'learningLevel', 'subjectsOfInterest', 'totalXp',
+          'streakDays', 'lessonsCompleted', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'studentName', 'gradeBand', 'gradeLabel', 'board',
+          'preferredLanguage', 'learningLevel', 'subjectsOfInterest', 'totalXp',
+          'streakDays', 'lessonsCompleted', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidStudentProfile(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(studentId) &&
+        isValidStudentProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'studentName', 'gradeBand', 'gradeLabel', 'board', 'preferredLanguage',
+          'learningLevel', 'subjectsOfInterest', 'totalXp', 'streakDays',
+          'lessonsCompleted', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(studentId);
+    }
+
+    match /users/{userId}/learning_records/{recordId} {
+      allow get: if isOwner(userId) && isValidId(recordId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(recordId) &&
+        incoming().keys().hasAll([
+          'userId', 'studentId', 'recordType', 'subject', 'topic',
+          'score', 'maxScore', 'durationSeconds', 'masteryLevel', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'studentId', 'recordType', 'subject', 'topic',
+          'score', 'maxScore', 'durationSeconds', 'masteryLevel', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidLearningRecord(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(recordId) &&
+        isValidLearningRecord(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().studentId == existing().studentId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'score', 'maxScore', 'durationSeconds', 'masteryLevel', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(recordId);
+    }
+
+    match /users/{userId}/tutor_messages/{messageId} {
+      allow get: if isOwner(userId) && isValidId(messageId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(messageId) &&
+        incoming().keys().hasAll([
+          'userId', 'studentId', 'sessionMode', 'role', 'languageCode',
+          'content', 'providerLabel', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'studentId', 'sessionMode', 'role', 'languageCode',
+          'content', 'providerLabel', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidTutorMessage(incoming(), userId);
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(messageId);
+    }
+  }
+}

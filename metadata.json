@@ -1,0 +1,6 @@
+{
+  "name": "EduMitra AI",
+  "description": "Multilingual AI learning assistant and phonics academy for LKG to Grade 12 students with parental controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

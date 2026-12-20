@@ -1,0 +1,177 @@
+{
+  "entities": {
+    "ParentAccount": {
+      "title": "ParentAccount",
+      "description": "Parent consent, privacy controls, and daily learning-time configuration",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "parentName": { "type": "string", "description": "Parent display name" },
+        "parentEmail": { "type": "string", "description": "Parent email from Google account" },
+        "consentGranted": { "type": "boolean", "description": "Whether verifiable parental consent is granted" },
+        "consentMethod": {
+          "type": "string",
+          "enum": ["GOOGLE_ACCOUNT_VERIFICATION", "PARENT_PIN_VERIFICATION", "PENDING"]
+        },
+        "consentTimestampMillis": { "type": "integer", "description": "Epoch millis when consent was confirmed" },
+        "dailyLearningLimitMinutes": { "type": "integer", "description": "Daily screen/learning time limit in minutes" },
+        "micEnabled": { "type": "boolean" },
+        "cameraEnabled": { "type": "boolean" },
+        "voicePlaybackEnabled": { "type": "boolean" },
+        "floatingAssistantEnabled": { "type": "boolean" },
+        "demoModeAcknowledged": { "type": "boolean" },
+        "parentPinHash": { "type": "string", "description": "SHA-256 hash of parent gate PIN" },
+        "activeStudentId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": [
+        "userId",
+        "parentName",
+        "parentEmail",
+        "consentGranted",
+        "consentMethod",
+        "consentTimestampMillis",
+        "dailyLearningLimitMinutes",
+        "micEnabled",
+        "cameraEnabled",
+        "voicePlaybackEnabled",
+        "floatingAssistantEnabled",
+        "demoModeAcknowledged",
+        "parentPinHash",
+        "activeStudentId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Child student profile with grade, board, language, and aggregate progress",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "gradeBand": {
+          "type": "string",
+          "enum": ["LKG_UKG", "GRADE_1_2", "GRADE_3_5", "GRADE_6_8", "GRADE_9_10", "GRADE_11_12"]
+        },
+        "gradeLabel": { "type": "string" },
+        "board": {
+          "type": "string",
+          "enum": ["TN_STATE_BOARD", "CBSE", "ICSE", "OTHER"]
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["TAMIL", "ENGLISH", "HINDI", "TELUGU", "MALAYALAM", "KANNADA"]
+        },
+        "learningLevel": {
+          "type": "string",
+          "enum": ["FOUNDATIONAL", "INTERMEDIATE", "ADVANCED"]
+        },
+        "subjectsOfInterest": { "type": "array" },
+        "totalXp": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "lessonsCompleted": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "studentName",
+        "gradeBand",
+        "gradeLabel",
+        "board",
+        "preferredLanguage",
+        "learningLevel",
+        "subjectsOfInterest",
+        "totalXp",
+        "streakDays",
+        "lessonsCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LearningRecord": {
+      "title": "LearningRecord",
+      "description": "Permitted student quiz, phonics, homework, and lesson progress record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "recordType": {
+          "type": "string",
+          "enum": ["QUIZ", "PHONICS", "SUBJECT_LESSON", "HOMEWORK", "VOICE_SESSION"]
+        },
+        "subject": { "type": "string" },
+        "topic": { "type": "string" },
+        "score": { "type": "integer" },
+        "maxScore": { "type": "integer" },
+        "durationSeconds": { "type": "integer" },
+        "masteryLevel": {
+          "type": "string",
+          "enum": ["EXPLORING", "PRACTICING", "MASTERED"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "studentId",
+        "recordType",
+        "subject",
+        "topic",
+        "score",
+        "maxScore",
+        "durationSeconds",
+        "masteryLevel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TutorMessageRecord": {
+      "title": "TutorMessageRecord",
+      "description": "Stored AI tutor conversation message",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "sessionMode": { "type": "string", "enum": ["VOICE", "TEXT", "HOMEWORK"] },
+        "role": { "type": "string", "enum": ["STUDENT", "TEACHER"] },
+        "languageCode": { "type": "string" },
+        "content": { "type": "string" },
+        "providerLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "studentId",
+        "sessionMode",
+        "role",
+        "languageCode",
+        "content",
+        "providerLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/{docId}": {
+      "schema": "ParentAccount",
+      "description": "Parent account, verifiable parental consent, and privacy preferences"
+    },
+    "/users/{userId}/students/{studentId}": {
+      "schema": "StudentProfile",
+      "description": "Student profiles managed under the authenticated parent account"
+    },
+    "/users/{userId}/learning_records/{recordId}": {
+      "schema": "LearningRecord",
+      "description": "Permitted learning history, quiz scores, and phonics mastery"
+    },
+    "/users/{userId}/tutor_messages/{messageId}": {
+      "schema": "TutorMessageRecord",
+      "description": "Permitted tutor conversation history"
+    }
+  }
+}
